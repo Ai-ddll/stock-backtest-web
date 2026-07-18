@@ -1,16 +1,21 @@
 import { useMemo, useState } from 'react'
 import {
   Alert,
+  Button,
   Card,
   Col,
   DatePicker,
   Empty,
+  InputNumber,
   Row,
   Select,
+  Space,
   Spin,
   Switch,
   Table,
+  Tag,
   Typography,
+  message,
 } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
@@ -23,22 +28,13 @@ import { volumeRatioBySameTime } from '../utils/indicators'
 const { RangePicker } = DatePicker
 
 const DEFAULT_MA_PERIODS = [10, 20, 30, 48, 96]
-const MA_PRESET_OPTIONS = [
-  { value: '5', label: 'M5' },
-  { value: '10', label: 'M10' },
-  { value: '20', label: 'M20' },
-  { value: '30', label: 'M30' },
-  { value: '48', label: 'M48' },
-  { value: '60', label: 'M60' },
-  { value: '96', label: 'M96' },
-]
+const MA_PERIOD_MIN = 2
+const MA_PERIOD_MAX = 500
 
-function parseMaPeriods(values: string[]): number[] {
+function normalizeMaPeriods(periods: number[]): number[] {
   return [
     ...new Set(
-      values
-        .map((v) => Number(v))
-        .filter((n) => Number.isInteger(n) && n >= 2 && n <= 500),
+      periods.filter((n) => Number.isInteger(n) && n >= MA_PERIOD_MIN && n <= MA_PERIOD_MAX),
     ),
   ].sort((a, b) => a - b)
 }
@@ -50,7 +46,28 @@ export default function Bar5MinMarketPage() {
     dayjs().endOf('day'),
   ])
   const [maPeriods, setMaPeriods] = useState<number[]>(DEFAULT_MA_PERIODS)
+  const [customMaPeriod, setCustomMaPeriod] = useState<number | null>(15)
   const [showVolumeRatio, setShowVolumeRatio] = useState(true)
+
+  const addCustomMa = () => {
+    if (customMaPeriod == null || !Number.isInteger(customMaPeriod)) {
+      message.warning(`请输入 ${MA_PERIOD_MIN}~${MA_PERIOD_MAX} 的整数周期`)
+      return
+    }
+    if (customMaPeriod < MA_PERIOD_MIN || customMaPeriod > MA_PERIOD_MAX) {
+      message.warning(`周期需在 ${MA_PERIOD_MIN}~${MA_PERIOD_MAX} 之间`)
+      return
+    }
+    if (maPeriods.includes(customMaPeriod)) {
+      message.info(`M${customMaPeriod} 已存在`)
+      return
+    }
+    setMaPeriods(normalizeMaPeriods([...maPeriods, customMaPeriod]))
+  }
+
+  const removeMa = (period: number) => {
+    setMaPeriods(maPeriods.filter((p) => p !== period))
+  }
 
   const { data: stocks = [], isLoading: stocksLoading } = useQuery({
     queryKey: ['stocks'],
@@ -131,21 +148,60 @@ export default function Bar5MinMarketPage() {
             />
           </Col>
           <Col>
-            <span style={{ marginRight: 8 }}>均线</span>
-            <Select
-              mode="tags"
-              style={{ minWidth: 280 }}
-              placeholder="选择或输入周期，回车添加"
-              value={maPeriods.map(String)}
-              onChange={(vals) => setMaPeriods(parseMaPeriods(vals))}
-              tokenSeparators={[',']}
-              options={MA_PRESET_OPTIONS}
-              allowClear
-            />
-          </Col>
-          <Col>
             <span style={{ marginRight: 8 }}>量比</span>
             <Switch checked={showVolumeRatio} onChange={setShowVolumeRatio} />
+          </Col>
+        </Row>
+        <Row gutter={[16, 12]} align="middle" style={{ marginTop: 12 }}>
+          <Col flex="auto">
+            <Space wrap size={[8, 8]} align="center">
+              <span>均线</span>
+              {maPeriods.length === 0 ? (
+                <Typography.Text type="secondary">暂无，请手工添加 MX</Typography.Text>
+              ) : (
+                maPeriods.map((period) => (
+                  <Tag key={period} closable onClose={() => removeMa(period)}>
+                    M{period}
+                  </Tag>
+                ))
+              )}
+              <Space.Compact>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '0 8px',
+                    border: '1px solid #d9d9d9',
+                    borderRight: 0,
+                    borderRadius: '6px 0 0 6px',
+                    background: '#fafafa',
+                    height: 32,
+                  }}
+                >
+                  M
+                </span>
+                <InputNumber
+                  min={MA_PERIOD_MIN}
+                  max={MA_PERIOD_MAX}
+                  precision={0}
+                  value={customMaPeriod}
+                  onChange={(v) => setCustomMaPeriod(v)}
+                  onPressEnter={addCustomMa}
+                  placeholder="周期 X"
+                  style={{ width: 100 }}
+                />
+                <Button type="primary" onClick={addCustomMa}>
+                  添加
+                </Button>
+              </Space.Compact>
+              <Button
+                type="link"
+                size="small"
+                onClick={() => setMaPeriods(DEFAULT_MA_PERIODS)}
+              >
+                恢复默认
+              </Button>
+            </Space>
           </Col>
         </Row>
       </Card>
