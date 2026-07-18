@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Button,
@@ -9,16 +9,22 @@ import {
   Form,
   InputNumber,
   message,
+  Modal,
   Row,
   Select,
+  Space,
   Spin,
   Typography,
 } from 'antd'
-import { ThunderboltOutlined } from '@ant-design/icons'
+import { StopOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import axios from 'axios'
 import dayjs from 'dayjs'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { runGridTier5MinBacktestBatch } from '../api/gridTier5MinBacktest'
+import { useLocation } from 'react-router-dom'
+import {
+  cancelGridTier5MinBacktestBatch,
+  runGridTier5MinBacktestBatch,
+} from '../api/gridTier5MinBacktest'
 import { fetchStocks } from '../api/stocks'
 import ParamSweepField from '../components/ParamSweepField'
 import type { BacktestTask, GridTier5MinBatchBacktestRequest } from '../types'
@@ -41,7 +47,25 @@ const defaultFormValues = {
   riseTierQty: 1000,
   maxTier: 20,
   buyOverrideCostGapPct: 20,
+  stopLossPct: 3.0,
+  stopLossCashReservePct: 10,
+  stopLossTSellPct: 10,
   sellLotMode: 'MIN_PROFITABLE' as const,
+  cashReplenishAmount: 0,
+  cashReplenishDropPct: 3.0,
+  cashReplenishFrequency: 'MONTHLY' as const,
+  stopLossPctSweep: false,
+  stopLossPctMin: 3.0,
+  stopLossPctMax: 6.0,
+  stopLossPctStep: 1.0,
+  stopLossCashReservePctSweep: false,
+  stopLossCashReservePctMin: 10,
+  stopLossCashReservePctMax: 20,
+  stopLossCashReservePctStep: 5,
+  stopLossTSellPctSweep: false,
+  stopLossTSellPctMin: 10,
+  stopLossTSellPctMax: 20,
+  stopLossTSellPctStep: 5,
   initialCapitalSweep: false,
   initialCapitalMin: 300000,
   initialCapitalMax: 300000,
@@ -81,7 +105,34 @@ function buildBatchRequest(values: FormValues): GridTier5MinBatchBacktestRequest
     minPosition: values.minPosition ?? 2000,
     maxTier: values.maxTier ?? 20,
     buyOverrideCostGapPct: values.buyOverrideCostGapPct ?? 20,
+    stopLossPct: buildSweepConfig(
+      values.stopLossPct,
+      values.stopLossPctSweep,
+      values.stopLossPctMin,
+      values.stopLossPctMax,
+      values.stopLossPctStep,
+      3.0,
+    ),
+    stopLossCashReservePct: buildSweepConfig(
+      values.stopLossCashReservePct,
+      values.stopLossCashReservePctSweep,
+      values.stopLossCashReservePctMin,
+      values.stopLossCashReservePctMax,
+      values.stopLossCashReservePctStep,
+      10,
+    ),
+    stopLossTSellPct: buildSweepConfig(
+      values.stopLossTSellPct,
+      values.stopLossTSellPctSweep,
+      values.stopLossTSellPctMin,
+      values.stopLossTSellPctMax,
+      values.stopLossTSellPctStep,
+      10,
+    ),
     sellLotMode: values.sellLotMode ?? 'MIN_PROFITABLE',
+    cashReplenishAmount: values.cashReplenishAmount ?? 0,
+    cashReplenishDropPct: values.cashReplenishDropPct ?? 3.0,
+    cashReplenishFrequency: values.cashReplenishFrequency ?? 'MONTHLY',
     initialCapital: buildSweepConfig(
       values.initialCapital,
       values.initialCapitalSweep,
@@ -134,11 +185,13 @@ function buildBatchRequest(values: FormValues): GridTier5MinBatchBacktestRequest
 }
 
 export default function GridTier5MinBacktestPage() {
-  const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
   const [form] = Form.useForm<FormValues>()
   const [running, setRunning] = useState(false)
+  const [stopping, setStopping] = useState(false)
+  const abortRef = useRef<AbortController | null>(null)
+  const cancelTokenRef = useRef<string | null>(null)
   const fromTask = (location.state as { fromTask?: BacktestTask } | null)?.fromTask
   const watched = Form.useWatch([], form)
 
@@ -162,6 +215,14 @@ export default function GridTier5MinBacktestPage() {
       dropTierQtyMax: (filled.dropTierQty as number | undefined) ?? defaultFormValues.dropTierQty,
       riseTierQtyMin: (filled.riseTierQty as number | undefined) ?? defaultFormValues.riseTierQty,
       riseTierQtyMax: (filled.riseTierQty as number | undefined) ?? defaultFormValues.riseTierQty,
+      stopLossPctMin: (filled.stopLossPct as number | undefined) ?? defaultFormValues.stopLossPct,
+      stopLossPctMax: (filled.stopLossPct as number | undefined) ?? defaultFormValues.stopLossPct,
+      stopLossCashReservePctMin:
+        (filled.stopLossCashReservePct as number | undefined) ?? defaultFormValues.stopLossCashReservePct,
+      stopLossCashReservePctMax:
+        (filled.stopLossCashReservePct as number | undefined) ?? defaultFormValues.stopLossCashReservePct,
+      stopLossTSellPctMin: (filled.stopLossTSellPct as number | undefined) ?? defaultFormValues.stopLossTSellPct,
+      stopLossTSellPctMax: (filled.stopLossTSellPct as number | undefined) ?? defaultFormValues.stopLossTSellPct,
     })
   }, [fromTask, form])
 
@@ -176,6 +237,9 @@ export default function GridTier5MinBacktestPage() {
         request.riseThresholdPct,
         request.dropTierQty,
         request.riseTierQty,
+        request.stopLossPct,
+        request.stopLossCashReservePct,
+        request.stopLossTSellPct,
       ])
     } catch {
       return 0
@@ -183,20 +247,52 @@ export default function GridTier5MinBacktestPage() {
   }, [watched])
 
   const mutation = useMutation({
-    mutationFn: runGridTier5MinBacktestBatch,
+    mutationFn: ({
+      request,
+      signal,
+    }: {
+      request: GridTier5MinBatchBacktestRequest
+      signal: AbortSignal
+    }) => runGridTier5MinBacktestBatch(request, signal),
     onSuccess: (tasks) => {
       const successCount = tasks.filter((t) => t.status === 'SUCCESS').length
       const batchNo = tasks[0]?.batchNo
-      message.success(
-        batchNo
-          ? `批量回测完成：批次号 ${batchNo}，成功 ${successCount} / ${tasks.length} 单`
-          : `批量回测完成：成功 ${successCount} / ${tasks.length} 单`,
-      )
       queryClient.invalidateQueries({ queryKey: ['tasks'] })
-      navigate('/tasks')
+      Modal.success({
+        title: '回测执行完成',
+        content: batchNo
+          ? `批次号 ${batchNo}，成功 ${successCount} / ${tasks.length} 单`
+          : `成功 ${successCount} / ${tasks.length} 单`,
+      })
     },
-    onError: (err: Error) => message.error(err.message),
+    onError: (err: Error) => {
+      if (axios.isCancel(err) || err.message === 'canceled' || err.name === 'CanceledError') {
+        return
+      }
+      message.error(err.message)
+    },
   })
+
+  const handleStop = async () => {
+    if (!running || stopping) return
+    setStopping(true)
+    const token = cancelTokenRef.current
+    abortRef.current?.abort()
+    try {
+      if (token) {
+        await cancelGridTier5MinBacktestBatch(token)
+      }
+      message.info('已停止回测执行（进行中的组合会跑完，未开始的将跳过）')
+      queryClient.invalidateQueries({ queryKey: ['tasks'] })
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : '停止失败')
+    } finally {
+      setRunning(false)
+      setStopping(false)
+      cancelTokenRef.current = null
+      abortRef.current = null
+    }
+  }
 
   const onFinish = async (values: FormValues) => {
     const request = buildBatchRequest(values)
@@ -207,16 +303,32 @@ export default function GridTier5MinBacktestPage() {
       request.riseThresholdPct,
       request.dropTierQty,
       request.riseTierQty,
+      request.stopLossPct,
+      request.stopLossCashReservePct,
+      request.stopLossTSellPct,
     ])
     if (total > MAX_COMBINATIONS) {
       message.error(`参数组合过多（${total} 组），请缩小测算区间，最多支持 ${MAX_COMBINATIONS} 组`)
       return
     }
+
+    const cancelToken = crypto.randomUUID()
+    const controller = new AbortController()
+    cancelTokenRef.current = cancelToken
+    abortRef.current = controller
+    request.cancelToken = cancelToken
+
     setRunning(true)
+    setStopping(false)
     try {
-      await mutation.mutateAsync(request)
+      await mutation.mutateAsync({ request, signal: controller.signal })
+    } catch {
+      // onError 已处理；取消时静默
     } finally {
       setRunning(false)
+      setStopping(false)
+      cancelTokenRef.current = null
+      abortRef.current = null
     }
   }
 
@@ -226,13 +338,13 @@ export default function GridTier5MinBacktestPage() {
       <Row gutter={16}>
         <Col xs={24} lg={12}>
           <Card title="回测参数">
-            <Spin spinning={running} tip={`回测执行中，共 ${combinationCount} 组参数...`}>
-              <Form
-                form={form}
-                layout="vertical"
-                onFinish={onFinish}
-                initialValues={defaultFormValues}
-              >
+            <Form
+              form={form}
+              layout="vertical"
+              onFinish={onFinish}
+              initialValues={defaultFormValues}
+            >
+              <Spin spinning={running} tip={`回测执行中，共 ${combinationCount} 组参数...`}>
                 <Form.Item
                   name="symbol"
                   label="股票"
@@ -338,6 +450,35 @@ export default function GridTier5MinBacktestPage() {
                     </Form.Item>
                   </Col>
                 </Row>
+                <ParamSweepField
+                  name="stopLossPct"
+                  label="T仓止损档位"
+                  min={0}
+                  max={100}
+                  step={0.1}
+                  sweepStepMin={0.1}
+                  sweepStepIncrement={0.1}
+                  precision={2}
+                  addonAfter="%"
+                />
+                <ParamSweepField
+                  name="stopLossCashReservePct"
+                  label="止损现金门槛"
+                  min={0}
+                  max={100}
+                  step={1}
+                  precision={1}
+                  addonAfter="%"
+                />
+                <ParamSweepField
+                  name="stopLossTSellPct"
+                  label="止损卖出T仓比例"
+                  min={0}
+                  max={100}
+                  step={1}
+                  precision={1}
+                  addonAfter="%"
+                />
                 <Form.Item
                   name="sellLotMode"
                   label="卖出选批模式"
@@ -350,6 +491,38 @@ export default function GridTier5MinBacktestPage() {
                     ]}
                   />
                 </Form.Item>
+                <Row gutter={12}>
+                  <Col span={12}>
+                    <Form.Item
+                      name="cashReplenishAmount"
+                      label="现金不足补充金额"
+                      tooltip="买入信号成立且现金不足时补充；启用跌幅档位后，同一买入基准按 3%/6%/9%… 递进，每档只补一次；≤0 关闭"
+                    >
+                      <InputNumber style={{ width: '100%' }} min={0} step={10000} addonAfter="元" />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item
+                      name="cashReplenishDropPct"
+                      label="补充跌幅档位"
+                      tooltip="同一买入基准下第 N 次补充需跌 ≥ N×该值（如 3→3%/6%/9%）；买入基准变更后重新从第 1 档计；≤0 不按跌幅分档"
+                    >
+                      <InputNumber style={{ width: '100%' }} min={0} max={100} step={0.1} precision={2} addonAfter="%" />
+                    </Form.Item>
+                  </Col>
+                </Row>
+                <Form.Item
+                  name="cashReplenishFrequency"
+                  label="补充频率上限"
+                  tooltip="仅当「补充跌幅档位」≤0（未启用分档）时生效：每周/每月最多补充一次"
+                >
+                  <Select
+                    options={[
+                      { value: 'MONTHLY', label: '每月最多一次' },
+                      { value: 'WEEKLY', label: '每周最多一次' },
+                    ]}
+                  />
+                </Form.Item>
 
                 <Alert
                   type="info"
@@ -357,21 +530,36 @@ export default function GridTier5MinBacktestPage() {
                   style={{ marginBottom: 16 }}
                   message={`将生成 ${combinationCount} 组参数组合，每组独立测算并生成任务号`}
                 />
+              </Spin>
 
-                <Form.Item>
+              <Form.Item style={{ marginTop: 16, marginBottom: 0 }}>
+                <Space direction="vertical" style={{ width: '100%' }} size="middle">
                   <Button
                     type="primary"
                     htmlType="submit"
                     icon={<ThunderboltOutlined />}
                     loading={running}
+                    disabled={stopping}
                     block
                     size="large"
                   >
                     开始回测{combinationCount > 1 ? `（${combinationCount} 组）` : ''}
                   </Button>
-                </Form.Item>
-              </Form>
-            </Spin>
+                  {running && (
+                    <Button
+                      danger
+                      icon={<StopOutlined />}
+                      loading={stopping}
+                      onClick={() => void handleStop()}
+                      block
+                      size="large"
+                    >
+                      停止执行
+                    </Button>
+                  )}
+                </Space>
+              </Form.Item>
+            </Form>
           </Card>
         </Col>
         <Col xs={24} lg={12}>
@@ -380,7 +568,7 @@ export default function GridTier5MinBacktestPage() {
               在 5 分钟 K 线级别上，价格下跌时分批买入（越跌越买），价格上涨时分批卖出（越涨越卖），通过高抛低吸降低成本。
             </Typography.Paragraph>
             <Typography.Paragraph>
-              <strong>区间测算：</strong>初始资金、初始持仓、下跌/上涨触发档位、跌/涨档数量支持设置测算区间。例如下跌触发档位 1%、区间 1–5%、步长 1%，将分别按 1%、2%、3%、4%、5% 各生成一单；多个参数区间将自动组合测算。
+              <strong>区间测算：</strong>初始资金、初始持仓、下跌/上涨触发档位、跌/涨档数量，以及 T 仓止损阈值、止损现金门槛、止损卖出 T 仓比例均支持设置测算区间。多个参数区间将自动组合测算。
             </Typography.Paragraph>
             <Typography.Paragraph>
               <strong>建仓规则：</strong>开盘时若持仓为 0，以开盘价买入初始持仓；清仓后下一交易日开盘价自动建仓。

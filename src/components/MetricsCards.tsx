@@ -24,6 +24,8 @@ function parseGridMetrics(metricsJson?: string): GridTier5MinMetrics {
     buyHoldDividendReturn: raw.buyHoldDividendReturn as number | undefined,
     dividendReturn: raw.dividendReturn as number | undefined,
     excessReturn: raw.excessReturn as number | undefined,
+    totalCashReplenished: raw.totalCashReplenished as number | undefined,
+    cashReplenishCount: raw.cashReplenishCount as number | undefined,
     strategyType: raw.strategyType as string | undefined,
   }
 }
@@ -129,6 +131,18 @@ export default function MetricsCards({ result, initialCapital }: MetricsCardsPro
           />
         </Card>
       </Col>
+      {grid.totalCashReplenished != null && grid.totalCashReplenished > 0 && (
+        <Col xs={24} sm={12} lg={6}>
+          <Card>
+            <Statistic
+              title="累计补充现金"
+              value={formatMoney(grid.totalCashReplenished)}
+              prefix={<DollarOutlined />}
+              suffix={grid.cashReplenishCount != null ? `(${grid.cashReplenishCount} 次)` : undefined}
+            />
+          </Card>
+        </Col>
+      )}
       <Col xs={24} sm={12} lg={6}>
         <Card>
           <Statistic title="总交易次数" value={result.tradeCount ?? 0} />

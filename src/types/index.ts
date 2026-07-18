@@ -55,6 +55,7 @@ export interface BacktestRunRequest {
 }
 
 export type SellLotMode = 'MIN_PRICE' | 'MIN_PROFITABLE'
+export type CashReplenishFrequency = 'WEEKLY' | 'MONTHLY'
 
 export interface GridTier5MinParams {
   initialPosition: number
@@ -66,7 +67,19 @@ export interface GridTier5MinParams {
   riseTierQty: number
   maxTier: number
   buyOverrideCostGapPct: number
+  /** T 仓止损阈值（%）；≤0 关闭 */
+  stopLossPct?: number
+  /** 止损现金门槛（%）；剩余现金占初始资金 ≤ 该值时才止损；0 不检查现金 */
+  stopLossCashReservePct?: number
+  /** 单次止损最多卖出 T 仓比例（%）；0 或 ≥100 不限制 */
+  stopLossTSellPct?: number
   sellLotMode?: SellLotMode
+  /** 现金不足时单次补充金额（元）；≤0 关闭 */
+  cashReplenishAmount?: number
+  /** 补充现金所需基准价跌幅档位（%）；默认 3；同基准按 N/2N/3N… 递进；≤0 不按跌幅分档 */
+  cashReplenishDropPct?: number
+  /** 补充频率上限：每周/每月最多一次；仅跌幅档位 ≤0 时生效 */
+  cashReplenishFrequency?: CashReplenishFrequency
 }
 
 export interface ParamSweepConfig {
@@ -97,6 +110,9 @@ export interface GridTier5MinBatchBacktestRequest {
   minPosition: number
   maxTier: number
   buyOverrideCostGapPct: number
+  stopLossPct: ParamSweepConfig
+  stopLossCashReservePct: ParamSweepConfig
+  stopLossTSellPct: ParamSweepConfig
   initialCapital: ParamSweepConfig
   initialPosition: ParamSweepConfig
   dropThresholdPct: ParamSweepConfig
@@ -104,6 +120,14 @@ export interface GridTier5MinBatchBacktestRequest {
   dropTierQty: ParamSweepConfig
   riseTierQty: ParamSweepConfig
   sellLotMode?: SellLotMode
+  /** 现金不足时单次补充金额（元）；≤0 关闭 */
+  cashReplenishAmount?: number
+  /** 补充现金所需基准价跌幅档位（%）；默认 3；同基准按 N/2N/3N… 递进；≤0 不按跌幅分档 */
+  cashReplenishDropPct?: number
+  /** 补充频率：WEEKLY / MONTHLY；仅跌幅档位 ≤0 时生效 */
+  cashReplenishFrequency?: CashReplenishFrequency
+  /** 取消令牌：停止执行时据此中断尚未开始的组合 */
+  cancelToken?: string
 }
 
 export interface GridTier5MinMetrics {
@@ -113,6 +137,8 @@ export interface GridTier5MinMetrics {
   buyHoldDividendReturn?: number
   dividendReturn?: number
   excessReturn?: number
+  totalCashReplenished?: number
+  cashReplenishCount?: number
   strategyType?: string
 }
 
@@ -140,6 +166,8 @@ export interface BacktestTaskListItem extends BacktestTask {
   stockName?: string
   totalReturn?: number
   finalEquity?: number
+  maxDrawdown?: number
+  winRate?: number
 }
 
 export interface TaskListQuery {
@@ -181,7 +209,7 @@ export interface BacktestTrade {
   taskId: number
   tradeDate: string
   tradeTime?: string
-  side: 'BUY' | 'SELL' | 'DIVIDEND'
+  side: 'BUY' | 'SELL' | 'DIVIDEND' | 'PROMOTE' | 'CASH_REPLENISH'
   price: number
   buyBenchmarkPrice?: number
   sellBenchmarkPrice?: number

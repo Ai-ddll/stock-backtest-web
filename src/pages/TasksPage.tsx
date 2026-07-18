@@ -31,6 +31,9 @@ type SortField =
   | 'dateRange'
   | 'initialCapital'
   | 'profit'
+  | 'totalReturn'
+  | 'maxDrawdown'
+  | 'winRate'
   | 'params'
   | 'status'
   | 'errorMessage'
@@ -47,18 +50,39 @@ const COLUMN_SORT_FIELDS: Record<string, SortField> = {
   finishedAt: 'finishedAt',
 }
 
-function renderProfit(row: BacktestTaskListItem) {
-  if (row.status !== 'SUCCESS' || row.totalReturn == null || row.finalEquity == null) {
+function signedColor(value: number) {
+  return value >= 0 ? '#3f8600' : '#cf1322'
+}
+
+function renderProfitAmount(row: BacktestTaskListItem) {
+  if (row.status !== 'SUCCESS' || row.finalEquity == null) {
     return '-'
   }
   const profit = row.finalEquity - row.initialCapital
-  const positive = profit >= 0
   return (
-    <span style={{ color: positive ? '#3f8600' : '#cf1322' }}>
-      {positive ? '+' : ''}
-      {formatMoney(profit, 2)} ({formatPercent(row.totalReturn)})
+    <span style={{ color: signedColor(profit) }}>
+      {profit >= 0 ? '+' : ''}
+      {formatMoney(profit, 2)}
     </span>
   )
+}
+
+function renderTotalReturn(row: BacktestTaskListItem) {
+  if (row.status !== 'SUCCESS' || row.totalReturn == null) {
+    return '-'
+  }
+  return (
+    <span style={{ color: signedColor(row.totalReturn) }}>
+      {formatPercent(row.totalReturn)}
+    </span>
+  )
+}
+
+function renderMetricPercent(row: BacktestTaskListItem, value?: number) {
+  if (row.status !== 'SUCCESS' || value == null) {
+    return '-'
+  }
+  return formatPercent(value)
 }
 
 function FilterField({
@@ -181,13 +205,40 @@ export default function TasksPage() {
         render: (v) => formatMoney(v, 0),
       },
       {
-        title: '盈利情况',
+        title: '盈利总额',
         key: 'profit',
-        width: 180,
+        width: 120,
         sorter: true,
         sortOrder: sortField === 'profit' ? sortOrder : null,
         sortDirections,
-        render: (_, row) => renderProfit(row),
+        render: (_, row) => renderProfitAmount(row),
+      },
+      {
+        title: '总收益率',
+        key: 'totalReturn',
+        width: 110,
+        sorter: true,
+        sortOrder: sortField === 'totalReturn' ? sortOrder : null,
+        sortDirections,
+        render: (_, row) => renderTotalReturn(row),
+      },
+      {
+        title: '最大回撤',
+        key: 'maxDrawdown',
+        width: 100,
+        sorter: true,
+        sortOrder: sortField === 'maxDrawdown' ? sortOrder : null,
+        sortDirections,
+        render: (_, row) => renderMetricPercent(row, row.maxDrawdown),
+      },
+      {
+        title: '胜率',
+        key: 'winRate',
+        width: 90,
+        sorter: true,
+        sortOrder: sortField === 'winRate' ? sortOrder : null,
+        sortDirections,
+        render: (_, row) => renderMetricPercent(row, row.winRate),
       },
       {
         title: '策略参数',
@@ -247,7 +298,12 @@ export default function TasksPage() {
       const fieldKey = String(singleSorter.columnKey ?? singleSorter.field ?? '')
       const nextSortField =
         COLUMN_SORT_FIELDS[fieldKey] ??
-        (fieldKey === 'dateRange' || fieldKey === 'profit' || fieldKey === 'params'
+        (fieldKey === 'dateRange' ||
+        fieldKey === 'profit' ||
+        fieldKey === 'totalReturn' ||
+        fieldKey === 'maxDrawdown' ||
+        fieldKey === 'winRate' ||
+        fieldKey === 'params'
           ? (fieldKey as SortField)
           : sortField)
       sortChanged = nextSortField !== sortField || singleSorter.order !== sortOrder

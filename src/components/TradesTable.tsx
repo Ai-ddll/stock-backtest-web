@@ -11,7 +11,7 @@ interface TradesTableProps {
 }
 
 export default function TradesTable({ trades, loading, extended }: TradesTableProps) {
-  const [pageSize, setPageSize] = useState(20)
+  const [pageSize, setPageSize] = useState(1000)
   const isGrid = extended ?? trades.some((t) => t.tradeTime != null)
 
   const columns: ColumnsType<BacktestTrade> = [
@@ -29,10 +29,19 @@ export default function TradesTable({ trades, loading, extended }: TradesTablePr
         if (side === 'BUY') {
           return <Tag color="red">买入</Tag>
         }
+        if (side === 'SELL') {
+          return <Tag color="green">卖出</Tag>
+        }
         if (side === 'DIVIDEND') {
           return <Tag color="blue">分红</Tag>
         }
-        return <Tag color="green">卖出</Tag>
+        if (side === 'PROMOTE') {
+          return <Tag color="purple">升格</Tag>
+        }
+        if (side === 'CASH_REPLENISH') {
+          return <Tag color="cyan">补现</Tag>
+        }
+        return <Tag>{side}</Tag>
       },
     },
     { title: '成交价格', dataIndex: 'price', render: (v) => formatMoney(v, 3) },
@@ -100,7 +109,7 @@ export default function TradesTable({ trades, loading, extended }: TradesTablePr
         total: trades.length,
         showSizeChanger: true,
         showTotal: (total) => `共 ${total} 条`,
-        pageSizeOptions: ['20', '50', '100', '200', '500', '1000'],
+        pageSizeOptions: ['1000', '2000', '5000'],
         onShowSizeChange: (_current, size) => setPageSize(size),
       }}
       scroll={{ x: isGrid ? 1400 : 900 }}

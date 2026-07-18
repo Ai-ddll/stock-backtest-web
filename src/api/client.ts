@@ -16,6 +16,9 @@ client.interceptors.response.use(
     return response
   },
   (error) => {
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+      return Promise.reject(error)
+    }
     const message =
       error.response?.data?.message ?? error.message ?? '网络错误'
     return Promise.reject(new Error(message))
@@ -30,7 +33,7 @@ export async function getData<T>(url: string, params?: Record<string, unknown>):
 export async function postData<T, B = unknown>(
   url: string,
   body: B,
-  config?: { timeout?: number },
+  config?: { timeout?: number; signal?: AbortSignal },
 ): Promise<T> {
   const { data } = await client.post<ApiResponse<T>>(url, body, config)
   return data.data

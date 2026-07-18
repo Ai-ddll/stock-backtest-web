@@ -12,9 +12,14 @@ const GRID_PARAM_NUMERIC_KEYS = [
   'riseTierQty',
   'maxTier',
   'buyOverrideCostGapPct',
+  'stopLossPct',
+  'stopLossCashReservePct',
+  'stopLossTSellPct',
+  'cashReplenishAmount',
+  'cashReplenishDropPct',
 ] as const
 
-const GRID_PARAM_STRING_KEYS = ['sellLotMode'] as const
+const GRID_PARAM_STRING_KEYS = ['sellLotMode', 'cashReplenishFrequency'] as const
 
 function toNumber(value: unknown): number | undefined {
   if (typeof value === 'number' && !Number.isNaN(value)) return value

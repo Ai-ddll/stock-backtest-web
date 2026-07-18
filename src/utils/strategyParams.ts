@@ -12,6 +12,9 @@ const GRID_PARAM_ORDER = [
   'maxTier',
   'buyOverrideCostGapPct',
   'sellLotMode',
+  'cashReplenishAmount',
+  'cashReplenishDropPct',
+  'cashReplenishFrequency',
 ] as const
 
 const PARAM_LABELS: Record<string, string> = {
@@ -25,6 +28,9 @@ const PARAM_LABELS: Record<string, string> = {
   maxTier: '最大档数',
   buyOverrideCostGapPct: '买入放宽阈值',
   sellLotMode: '卖出批次规则',
+  cashReplenishAmount: '现金补充金额',
+  cashReplenishDropPct: '补充跌幅档位',
+  cashReplenishFrequency: '现金补充频率',
 }
 
 function formatParamValue(key: string, value: unknown): string {
@@ -34,6 +40,12 @@ function formatParamValue(key: string, value: unknown): string {
     if (value === 'MIN_PRICE') return '低价优先'
     return String(value)
   }
+  if (key === 'cashReplenishFrequency') {
+    if (value === 'WEEKLY') return '每周最多一次'
+    if (value === 'MONTHLY') return '每月最多一次'
+    return String(value)
+  }
+  if (key === 'cashReplenishAmount') return `${formatMoney(Number(value), 0)} 元`
   if (key.endsWith('Pct')) return `${value}%`
   if (key.includes('Position') || key.includes('Qty')) return `${value} 股`
   return String(value)
