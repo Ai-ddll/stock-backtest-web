@@ -30,6 +30,28 @@ export interface DailyBar {
   createdAt?: string
 }
 
+export interface DailyBarImportResult {
+  fileName: string
+  totalRows: number
+  inserted: number
+  skipped: number
+  symbolsCreated: number
+  errors: string[]
+}
+
+export interface DailyBarFolderImportResult {
+  totalFiles: number
+  successFiles: number
+  failedFiles: number
+  ignoredFiles: number
+  totalRows: number
+  inserted: number
+  skipped: number
+  symbolsCreated: number
+  fileResults: DailyBarImportResult[]
+  errors: string[]
+}
+
 export interface StrategyDefinition {
   id: number
   code: string

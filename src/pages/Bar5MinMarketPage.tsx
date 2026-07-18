@@ -29,7 +29,7 @@ const { RangePicker } = DatePicker
 
 const DEFAULT_MA_PERIODS = [10, 20, 30, 48, 96]
 const MA_PERIOD_MIN = 2
-const MA_PERIOD_MAX = 500
+const MA_PERIOD_MAX = 2048
 
 function normalizeMaPeriods(periods: number[]): number[] {
   return [

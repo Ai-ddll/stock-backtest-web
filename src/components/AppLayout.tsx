@@ -14,6 +14,7 @@ const { Header, Sider, Content } = Layout
 const menuItems = [
   { key: '/', icon: <DashboardOutlined />, label: '概览' },
   { key: '/stocks', icon: <StockOutlined />, label: '日K行情' },
+  { key: '/daily-bar', icon: <ImportOutlined />, label: '日线导入' },
   { key: '/bar5min/market', icon: <LineChartOutlined />, label: '5分钟行情' },
   { key: '/bar5min', icon: <ImportOutlined />, label: '5分钟导入' },
   { key: '/stock-dividend', icon: <ImportOutlined />, label: '分红送股导入' },
