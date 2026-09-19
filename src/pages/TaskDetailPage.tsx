@@ -63,6 +63,7 @@ export default function TaskDetailPage() {
   const taskParams = parseParamsJson(task.paramsJson)
   const strategyParamEntries = getStrategyParamEntries(taskParams)
   const isGridTask = !!task.barCode
+  const isMaCrossTask = typeof taskParams.maPeriod === 'number'
 
   return (
     <div>
@@ -74,7 +75,14 @@ export default function TaskDetailPage() {
           type="primary"
           icon={<ReloadOutlined />}
           onClick={() =>
-            navigate('/backtest/grid-tier-5min', { state: { fromTask: task } })
+            navigate(
+              isMaCrossTask
+                ? '/backtest/ma-cross-tier-5min'
+                : isGridTask
+                  ? '/backtest/grid-tier-5min'
+                  : '/backtest',
+              { state: { fromTask: task } },
+            )
           }
         >
           重新测算

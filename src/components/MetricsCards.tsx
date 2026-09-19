@@ -16,7 +16,9 @@ interface MetricsCardsProps {
 
 function parseGridMetrics(metricsJson?: string): GridTier5MinMetrics {
   const raw = parseParamsJson(metricsJson)
-  if (raw.strategyType !== 'GRID_TIER_5MIN') return {}
+  if (raw.strategyType !== 'GRID_TIER_5MIN' && raw.strategyType !== 'MA_CROSS_TIER_5MIN') {
+    return {}
+  }
   return {
     buyCount: raw.buyCount as number | undefined,
     sellCount: raw.sellCount as number | undefined,

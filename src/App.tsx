@@ -4,8 +4,11 @@ import Bar5MinMarketPage from './pages/Bar5MinMarketPage'
 import Bar5MinPage from './pages/Bar5MinPage'
 import DailyBarPage from './pages/DailyBarPage'
 import StockDividendPage from './pages/StockDividendPage'
+import StockFinancialIndicatorDetailPage from './pages/StockFinancialIndicatorDetailPage'
+import StockFinancialIndicatorListPage from './pages/StockFinancialIndicatorListPage'
 import StockFinancialIndicatorPage from './pages/StockFinancialIndicatorPage'
 import GridTier5MinBacktestPage from './pages/GridTier5MinBacktestPage'
+import MaCrossTier5MinBacktestPage from './pages/MaCrossTier5MinBacktestPage'
 import BacktestPage from './pages/BacktestPage'
 import DashboardPage from './pages/DashboardPage'
 import StocksPage from './pages/StocksPage'
@@ -24,8 +27,14 @@ export default function App() {
           <Route path="bar5min" element={<Bar5MinPage />} />
           <Route path="stock-dividend" element={<StockDividendPage />} />
           <Route path="stock-financial-indicator" element={<StockFinancialIndicatorPage />} />
+          <Route path="stock-financial-indicators" element={<StockFinancialIndicatorListPage />} />
+          <Route
+            path="stock-financial-indicators/:id"
+            element={<StockFinancialIndicatorDetailPage />}
+          />
           <Route path="bar5min/market" element={<Bar5MinMarketPage />} />
           <Route path="backtest/grid-tier-5min" element={<GridTier5MinBacktestPage />} />
+          <Route path="backtest/ma-cross-tier-5min" element={<MaCrossTier5MinBacktestPage />} />
           <Route path="backtest" element={<BacktestPage />} />
           <Route path="tasks" element={<TasksPage />} />
           <Route path="tasks/:taskId" element={<TaskDetailPage />} />

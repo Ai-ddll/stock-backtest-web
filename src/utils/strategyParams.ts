@@ -2,6 +2,8 @@ import type { BacktestTaskListItem } from '../types'
 import { formatMoney, parseParamsJson } from './format'
 
 const GRID_PARAM_ORDER = [
+  'maPeriod',
+  'slopeWindowPct',
   'initialPosition',
   'basePosition',
   'minPosition',
@@ -18,6 +20,8 @@ const GRID_PARAM_ORDER = [
 ] as const
 
 const PARAM_LABELS: Record<string, string> = {
+  maPeriod: 'MX均线周期',
+  slopeWindowPct: '斜率差分窗口',
   initialPosition: '初始持仓',
   basePosition: '底仓',
   minPosition: '最低持仓',
@@ -46,6 +50,8 @@ function formatParamValue(key: string, value: unknown): string {
     return String(value)
   }
   if (key === 'cashReplenishAmount') return `${formatMoney(Number(value), 0)} 元`
+  if (key === 'maPeriod') return `${value} 根`
+  if (key === 'slopeWindowPct') return `${value}%`
   if (key.endsWith('Pct')) return `${value}%`
   if (key.includes('Position') || key.includes('Qty')) return `${value} 股`
   return String(value)

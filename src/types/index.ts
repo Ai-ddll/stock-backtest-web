@@ -164,6 +164,68 @@ export interface GridTier5MinMetrics {
   strategyType?: string
 }
 
+export interface MaCrossTier5MinParams {
+  maPeriod: number
+  /** 斜率差分窗口占 MX 周期百分比：k=max(1, round(X×p/100)) */
+  slopeWindowPct?: number
+  initialPosition: number
+  basePosition: number
+  minPosition: number
+  dropThresholdPct: number
+  riseThresholdPct: number
+  dropTierQty: number
+  riseTierQty: number
+  maxTier: number
+  buyOverrideCostGapPct: number
+  stopLossPct?: number
+  stopLossCashReservePct?: number
+  stopLossTSellPct?: number
+  sellLotMode?: SellLotMode
+  cashReplenishAmount?: number
+  cashReplenishDropPct?: number
+  cashReplenishFrequency?: CashReplenishFrequency
+}
+
+export interface MaCrossTier5MinBacktestRequest {
+  barCode: string
+  symbol?: string
+  startDate: string
+  endDate: string
+  initialCapital?: number
+  commissionRate?: number
+  params: MaCrossTier5MinParams
+}
+
+export interface MaCrossTier5MinBatchBacktestRequest {
+  barCode: string
+  symbol?: string
+  startDate: string
+  endDate: string
+  commissionRate?: number
+  basePosition: number
+  minPosition: number
+  maxTier: number
+  buyOverrideCostGapPct: number
+  maPeriod: ParamSweepConfig
+  slopeWindowPct: number
+  stopLossPct: ParamSweepConfig
+  stopLossCashReservePct: ParamSweepConfig
+  stopLossTSellPct: ParamSweepConfig
+  initialCapital: ParamSweepConfig
+  initialPosition: ParamSweepConfig
+  dropThresholdPct: ParamSweepConfig
+  riseThresholdPct: ParamSweepConfig
+  dropTierQty: ParamSweepConfig
+  riseTierQty: ParamSweepConfig
+  sellLotMode?: SellLotMode
+  cashReplenishAmount?: number
+  cashReplenishDropPct?: number
+  cashReplenishFrequency?: CashReplenishFrequency
+  cancelToken?: string
+}
+
+export type MaCrossTier5MinMetrics = GridTier5MinMetrics
+
 export interface BacktestTask {
   id: number
   taskNo: string
