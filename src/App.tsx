@@ -25,6 +25,7 @@ export default function App() {
           <Route path="stocks" element={<StocksPage />} />
           <Route path="daily-bar" element={<DailyBarPage />} />
           <Route path="bar5min" element={<Bar5MinPage />} />
+          <Route path="index-bar5min" element={<Bar5MinPage indexMode />} />
           <Route path="stock-dividend" element={<StockDividendPage />} />
           <Route path="stock-financial-indicator" element={<StockFinancialIndicatorPage />} />
           <Route path="stock-financial-indicators" element={<StockFinancialIndicatorListPage />} />

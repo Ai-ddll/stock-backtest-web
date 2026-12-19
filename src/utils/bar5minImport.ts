@@ -14,6 +14,8 @@ export type FolderImportProgress = {
   fileName: string
 }
 
+type FolderImporter = (files: File[]) => Promise<Bar5MinFolderImportResult>
+
 function createEmptyFolderResult(totalFiles: number, ignoredFiles: number): Bar5MinFolderImportResult {
   return {
     totalFiles,
@@ -83,6 +85,7 @@ export async function importBar5MinFolderConcurrent(
   files: File[],
   onProgress?: (progress: FolderImportProgress) => void,
   signal?: AbortSignal,
+  importFolder: FolderImporter = importBar5MinFolder,
 ): Promise<Bar5MinFolderImportResult> {
   const csvFiles = filterCsvFiles(files)
   const result = createEmptyFolderResult(files.length, files.length - csvFiles.length)
@@ -107,7 +110,7 @@ export async function importBar5MinFolderConcurrent(
         fileName: batch[0]?.name ?? '',
       })
 
-      const batchResult = await importBar5MinFolder(batch)
+      const batchResult = await importFolder(batch)
       mergeFolderResult(result, batchResult)
       completedFiles += batch.length
 

@@ -18,6 +18,7 @@ const menuItems = [
   { key: '/daily-bar', icon: <ImportOutlined />, label: '日线导入' },
   { key: '/bar5min/market', icon: <LineChartOutlined />, label: '5分钟行情' },
   { key: '/bar5min', icon: <ImportOutlined />, label: '5分钟导入' },
+  { key: '/index-bar5min', icon: <ImportOutlined />, label: '指数5分钟导入' },
   { key: '/stock-dividend', icon: <ImportOutlined />, label: '分红送股导入' },
   { key: '/stock-financial-indicators', icon: <FundOutlined />, label: '财务指标数据' },
   { key: '/stock-financial-indicator', icon: <ImportOutlined />, label: '财务指标导入' },

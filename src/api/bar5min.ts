@@ -21,3 +21,11 @@ export function importBar5MinCsv(file: File) {
 export function importBar5MinFolder(files: File[]) {
   return uploadFiles<Bar5MinFolderImportResult>('/api/bar5min/import/folder', files)
 }
+
+export function importIndexBar5MinCsv(file: File) {
+  return uploadFile<Bar5MinImportResult>('/api/index-bar5min/import', file)
+}
+
+export function importIndexBar5MinFolder(files: File[]) {
+  return uploadFiles<Bar5MinFolderImportResult>('/api/index-bar5min/import/folder', files)
+}
